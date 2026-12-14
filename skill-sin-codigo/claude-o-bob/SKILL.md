@@ -1,6 +1,6 @@
 ---
 name: claude-o-bob
-description: Decide, con reglas fijas y explicadas, si una tarea la hace Claude, se pasa a IBM Bob (con qué modo y qué tope de coste) o hay que hacerla en Bob IDE, y prepara el encargo para Bob. Úsala siempre que el usuario pregunte si algo se puede o conviene pasar a Bob, pida delegar, enviar o encargar algo a Bob, o pida extraer texto o tablas de documentos (PDF, Word, PowerPoint, Excel, escaneados).
+description: Decide, con reglas fijas y explicadas, si una tarea la hace Claude, se pasa a IBM Bob (con qué modo y qué tope de coste) o hay que hacerla en Bob IDE, y prepara el encargo para Bob. Úsala siempre que el usuario pregunte si algo se puede o conviene pasar a Bob, pida delegar, enviar o encargar algo a Bob, pida extraer texto o tablas de documentos (PDF, Word, PowerPoint, Excel, escaneados), o pida preparar una carpeta para Bob o activar Git en ella.
 ---
 
 # Claude o Bob
@@ -70,7 +70,7 @@ Avisos: <solo si los hay>
   - **Modo**, **tope de turnos** (25 si la configuración no dice otra cosa) y **tope de coste** según la tabla del paso 5.
 
   Después:
-  - **Si el usuario tiene el bridge** (según `mi-configuracion.md`): enséñale el encargo y **pregúntale si lo lanzas**, porque gasta su presupuesto de Bob. Solo con su sí, lánzalo con el bridge. Al terminar, cuéntale el resultado: estado, coste, qué archivos cambió Bob y si las comprobaciones pasaron. Que Bob diga «success» no basta: revisa lo que entregó.
+  - **Si el usuario tiene el bridge** (según `mi-configuracion.md`): primero comprueba la carpeta como explica el **paso 4b**. Después enséñale el encargo y **pregúntale si lo lanzas**, porque gasta su presupuesto de Bob. Solo con su sí, lánzalo con el bridge. Al terminar, cuéntale el resultado: estado, coste, qué archivos cambió Bob y si las comprobaciones pasaron. Que Bob diga «success» no basta: revisa lo que entregó.
   - **Si no tiene el bridge:** dale el encargo en un bloque listo para copiar y pegar en Bob, y dile qué modo elegir allí.
   - **Si no tiene el bridge pero quiere que lances tú los encargos:** ofrécele instalarlo. Hazlo solo si te lo pide:
     - Usa **siempre la versión `v0.2.0`** de https://github.com/albertoalonsoibm/claude-bob-harness, nunca la rama principal: `git clone --branch v0.2.0 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob`. El bridge queda en `~/claude-bob/bridge`.
@@ -78,6 +78,38 @@ Avisos: <solo si los hay>
     - Comprueba antes que tiene Python 3.10 o superior, Git y Bob Shell. Si falta algo, díselo y para.
     - **La API key la guarda el usuario**, con el comando del README; tú no la tocas. Después compruébalo con `delegate doctor`.
     - Al terminar, cambia en `mi-configuracion.md` «Tengo el bridge» a **sí** y la carpeta a `~/claude-bob/bridge`.
+
+## Paso 4b. Antes de lanzar con el bridge: la carpeta tiene que ser un repositorio Git
+
+El bridge solo trabaja sobre un **repositorio Git**. Lo usa para hacerle a Bob una copia aislada de la carpeta, saber desde qué punto partió y entregar en un patch exactamente lo que cambió. Si la carpeta no cumple, el bridge rechaza el encargo, así que **compruébalo antes de pedir el sí para lanzarlo**. Sin bridge (el usuario pega el encargo en Bob) nada de esto hace falta: sáltate este paso.
+
+**Mucha gente confunde Git con GitHub.** Cada vez que este paso le pida algo al usuario, explícaselo en una o dos frases, con estas ideas:
+- **Git** es un programa que guarda en tu Mac un **historial de versiones** de una carpeta: fotos fijas del contenido, llamadas *commits*. Vive en una carpeta oculta `.git` dentro de la propia carpeta. No sube nada a internet ni necesita cuenta.
+- **GitHub** es una **web** para guardar copias de esos historiales en internet y compartirlas. El bridge **no la necesita** y nunca sube nada.
+- Bob solo ve **lo que está guardado en la última foto**. Lo que el usuario cambie después, o lo que esté en la lista de ignorados (`.gitignore`), Bob no lo recibe.
+
+Comprueba, en este orden, con comandos que solo leen, y para en el primero que falle:
+
+| # | Comprobación | Comando | Si falla |
+|---|---|---|---|
+| 1 | Git está instalado | `git --version` | Explícale que falta Git y que en el Mac lo instala él con `xcode-select --install` (abre una ventana de Apple). Tú no lo instalas. Mientras, ofrécele el camino de pegar el encargo en Bob |
+| 2 | La carpeta es la raíz de un repositorio | `git -C <carpeta> rev-parse --show-toplevel` | Si da error, **no es un repositorio**: ofrécele crearlo (abajo). Si devuelve **otra** carpeta, la suya está **dentro** de un repositorio mayor: no crees otro dentro; propón usar esa raíz como carpeta del encargo |
+| 3 | Tiene al menos una foto (commit) | `git -C <carpeta> rev-parse --verify HEAD` | Ofrécele hacer la primera foto (pasos 3 a 5 de abajo) |
+| 4 | Está «limpia»: nada cambiado desde la última foto | `git -C <carpeta> status --porcelain` | Enséñale la lista de archivos cambiados y explícale que Bob no vería esos cambios. Ofrécele hacer una foto nueva con ellos, con su sí. **Nunca** descartes, borres ni guardes aparte (`stash`) sus cambios por tu cuenta |
+| 5 | El bridge admite esa carpeta | Lee `allowed_repos` en el `config.json` del bridge | Si no la admite, díselo y ofrécele añadirla a la lista, con su sí. No cambies nada más de ese archivo |
+
+**Crear el repositorio, guiado.** Hazlo solo si el usuario dice que sí, y **pide permiso antes de cada paso**, contándole qué hace:
+
+1. **Explica** qué va a pasar: «Voy a activar Git en esta carpeta. Se crea una carpeta oculta `.git` con el historial; tus archivos no cambian, no se sube nada a internet y no necesitas cuenta en GitHub. Para deshacerlo basta con borrar esa carpeta `.git`.»
+2. **Activa Git:** `git -C <carpeta> init`.
+3. **Revisa qué entraría en la primera foto:** `git -C <carpeta> status --short --untracked-files=all`. Enséñale la lista y señala lo que **no debería ver Bob**: contraseñas, claves, archivos `.env`, datos personales, copias de seguridad o archivos enormes que no hagan falta. Propón escribir esos nombres en un archivo `.gitignore` y créalo solo con su sí. Recuérdale que **todo lo que entre en la foto se le dará a Bob**.
+4. **Firma de las fotos.** Git pide un nombre y un correo para firmar cada foto. Compruébalo con `git -C <carpeta> config user.name` y `git -C <carpeta> config user.email`. Si falta, pregúntale qué quiere poner (no tiene que ser real: se queda en su Mac) y guárdalo **solo para esta carpeta**, con `git -C <carpeta> config user.name "…"` y `git -C <carpeta> config user.email "…"`, sin `--global`.
+5. **Haz la primera foto:** `git -C <carpeta> add -A` y `git -C <carpeta> commit -m "Punto de partida antes de Bob"`.
+6. **Comprueba** de nuevo las filas 2 a 4 de la tabla y dile en una frase que la carpeta ya está lista.
+
+**Nunca**, en este paso: añadas un remoto, hagas `push`, crees una cuenta o un repositorio en GitHub, ni cambies la configuración global de Git del usuario.
+
+**Después del encargo**, explícale que lo que entregó Bob es un **patch**: una lista de cambios sobre esa foto. Aplicarlo a su carpeta y hacer una foto nueva lo decide él.
 
 ## Paso 5. Topes de coste por defecto
 
@@ -95,4 +127,5 @@ Avisos: <solo si los hay>
 1. **No toques la API key de Bob:** no la leas, no la escribas, no la pidas por el chat y no la pongas en un comando. Si falta o falla, dile al usuario que la renueve él siguiendo su guía.
 2. **No lances nada en Bob sin el sí del usuario**, y no reintentes un encargo fallido por tu cuenta.
 3. **Escribir en sistemas reales por MCP nunca se delega** (regla R2).
-4. **Si dudas entre dos reglas**, quédate con la que va antes en la tabla y dilo en «Avisos».
+4. **No subas nada a internet con Git:** ni remotos, ni `push`, ni GitHub. Y no hagas fotos (commits) ni descartes cambios del usuario sin su sí.
+5. **Si dudas entre dos reglas**, quédate con la que va antes en la tabla y dilo en «Avisos».

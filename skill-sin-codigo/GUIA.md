@@ -19,7 +19,7 @@ Tienes dos asistentes de inteligencia artificial:
 
 Y te enseña la decisión en una tarjeta, explicando por qué.
 
-> No hay que programar nada ni usar GitHub. Son dos archivos de texto dentro de una carpeta.
+> No hay que programar nada ni usar GitHub. Son dos archivos de texto dentro de una carpeta. (Si más adelante instalas el bridge, usará **Git**, que no es lo mismo que GitHub: lo explica el apartado 9.)
 
 ---
 
@@ -163,7 +163,7 @@ Si en la configuración tienes **«Tengo el bridge: no»**, **sáltate este apar
 
 El **bridge** es un programa que deja a Claude enviar encargos a Bob directamente.
 
-**Instalarlo:** pídele a Claude «instala el bridge de Bob». Lo descarga de un sitio fijo, en una versión concreta, y te va pidiendo permiso en cada paso. Necesitas tener instalados Python, Git y Bob Shell; si te falta algo, Claude te lo dirá.
+**Instalarlo:** pídele a Claude «instala el bridge de Bob». Lo descarga de un sitio fijo, en una versión concreta, y te va pidiendo permiso en cada paso. Necesitas tener instalados Python, Git y Bob Shell; si te falta algo, Claude te lo dirá. Además, la carpeta en la que trabaje Bob tiene que ser un repositorio Git (apartado 9).
 
 Para lanzar encargos, Bob necesita una **API key**: una contraseña larga que le dice a Bob quién eres y a quién cargar el coste. Si te lo ha instalado alguien técnico, pídele que te ayude con esto la primera vez.
 
@@ -188,7 +188,44 @@ Para lanzar encargos, Bob necesita una **API key**: una contraseña larga que le
 
 ---
 
-## 9. Si algo no va bien
+## 9. Git no es GitHub (solo si tienes el bridge)
+
+Para lanzar encargos con el bridge, la carpeta en la que trabaja Bob tiene que ser un **repositorio Git**. Suena técnico y se confunde a menudo con GitHub, pero son cosas distintas:
+
+| | **Git** | **GitHub** |
+|---|---|---|
+| Qué es | Un **programa** que guarda el historial de versiones de una carpeta | Una **web** para guardar copias de esos historiales en internet y compartirlas |
+| Dónde está | En tu Mac, en una carpeta oculta `.git` dentro de tu carpeta | En internet |
+| ¿Necesita cuenta? | No | Sí |
+| ¿Sube algo a internet? | No | Sí, es para eso |
+| ¿Lo necesita el bridge? | **Sí** | **No.** El bridge nunca sube nada |
+
+**Piénsalo como el historial de versiones de un documento**, pero para una carpeta entera. Cada vez que guardas una versión, Git hace una **foto fija** del contenido; esa foto se llama **commit**. Una carpeta está **«limpia»** cuando no has cambiado nada desde la última foto.
+
+**Por qué lo necesita el bridge**
+
+- **Copia aislada:** a partir de la última foto, el bridge le prepara a Bob una copia aparte. Bob trabaja en ella y tu carpeta no se toca.
+- **Punto de partida claro:** sabe exactamente desde qué foto empezó Bob.
+- **Lo que cambió, en una lista:** al terminar, compara con esa foto y te entrega un **patch**, la lista exacta de cambios. Aplicarlo a tu carpeta lo decides tú.
+
+**Importante: Bob solo ve lo que está en la última foto.** Lo que cambies después, o lo que pongas en la lista de ignorados (un archivo llamado `.gitignore`), Bob no lo recibe. Por eso la carpeta tiene que estar limpia antes de cada encargo.
+
+**No tienes que hacerlo tú.** Antes de lanzar un encargo, Claude comprueba la carpeta. Si no es un repositorio, te lo explica y te ofrece prepararla, **pidiéndote permiso en cada paso**:
+
+1. Activa Git en la carpeta. Tus archivos no cambian; solo aparece la carpeta oculta `.git`.
+2. Te enseña la lista de archivos que entrarían en la primera foto y te señala los que **no debería ver Bob**: contraseñas, claves, archivos `.env`, datos personales o archivos enormes. Los que elijas van a la lista de ignorados.
+3. Te pregunta un nombre y un correo para **firmar** las fotos. No tienen que ser reales: se quedan en tu Mac, solo para esa carpeta.
+4. Hace la primera foto: «Punto de partida antes de Bob».
+
+Si la carpeta ya es un repositorio pero tiene cambios sin guardar, Claude te los enseña y te pregunta si hace una foto nueva con ellos. **Nunca borra ni descarta tus cambios.**
+
+> **¿Me he arrepentido?** Borra la carpeta oculta `.git` (en el Finder, **Cmd + Mayúsculas + .** muestra los archivos ocultos). Tus archivos se quedan como estaban.
+
+> **Sin bridge no hace falta nada de esto.** Si pegas tú el encargo en Bob, cualquier carpeta vale.
+
+---
+
+## 10. Si algo no va bien
 
 | Qué ves | Qué hacer |
 |---|---|
@@ -196,12 +233,14 @@ Para lanzar encargos, Bob necesita una **API key**: una contraseña larga que le
 | Dice que un modo no existe | Corrige su nombre en `mi-configuracion.md` (apartado 7) |
 | Todo se lo queda Claude | Es normal en dudas, diseño y cambios pequeños. Si esperabas que fuera a Bob, revisa los nombres de tus modos |
 | Error de **clave**, **licencia** o **equipo** al enviar a Bob | No reintentes. Renueva la clave (apartado 8) o avisa a quien te instaló el bridge |
+| El bridge dice que la carpeta **no es un repositorio**, **no tiene commits** o **no está limpia** | Pídele a Claude «prepara la carpeta para Bob». Te guiará como en el apartado 9 |
+| El bridge dice que la carpeta **no está registrada** (`allowed_repos`) | Pídele a Claude que la añada a la lista del bridge. Te pedirá permiso antes |
 | Bob se paró por el **tope de coste** | El trabajo puede estar casi hecho. Pídele a Claude que revise lo que entregó Bob antes de volver a lanzarlo |
 | Quieres quitarlo | Borra la carpeta `claude-o-bob` de `~/.claude/skills` |
 
 ---
 
-## 10. Palabras que verás
+## 11. Palabras que verás
 
 - **Claude Code:** la pestaña *Code* de la app Claude, donde Claude puede trabajar con tus archivos.
 - **IBM Bob:** el asistente de programación de IBM. **Bob IDE** es su aplicación de escritorio.
@@ -211,6 +250,11 @@ Para lanzar encargos, Bob necesita una **API key**: una contraseña larga que le
 - **Tope de coste:** lo máximo que puede gastar Bob en un encargo antes de pararse.
 - **Bridge:** el programa opcional que deja a Claude enviar encargos a Bob directamente.
 - **API key:** la contraseña larga con la que el bridge se identifica ante Bob. Nunca se comparte.
+- **Git:** el programa que guarda en tu Mac el historial de versiones de una carpeta. No sube nada a internet.
+- **GitHub:** una web para guardar en internet copias de esos historiales. Ni la skill ni el bridge la necesitan.
+- **Repositorio:** una carpeta con Git activado.
+- **Commit:** una foto fija del contenido de la carpeta en un momento dado.
+- **Patch:** la lista exacta de cambios que hizo Bob, para aplicarla si te convence.
 
 ---
 
