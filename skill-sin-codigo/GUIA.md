@@ -186,6 +186,8 @@ Para lanzar encargos, Bob necesita una **API key**: una contraseña larga que le
 
 **Cuando caduque o te la cambien**, repite estos mismos pasos con la clave nueva: sustituye a la anterior.
 
+**Si actualizas Bob**, pídele a Claude «comprueba el bridge de Bob con delegate doctor». Te dirá si tu versión de Bob está validada con el bridge. Si no lo está, no lances encargos todavía: avisa a quien te instaló el bridge o pídele a Claude que lo revise.
+
 ---
 
 ## 9. Git no es GitHub (solo si tienes el bridge)
