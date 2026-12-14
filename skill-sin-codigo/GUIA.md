@@ -169,9 +169,9 @@ Para lanzar encargos, Bob necesita una **API key**: una contraseña larga que le
 
 **Conseguir la clave**
 
-1. Entra en **bob.ibm.com** con tu cuenta.
+1. Entra en la web de Bob con tu cuenta: **bob.ibm.com**, o la de tu región si es otra (por ejemplo, **eu-de.bob.ibm.com**).
 2. Busca la sección de **API keys** de tu instancia y crea una nueva. Si te deja elegir el tipo, elige **General**.
-3. Cópiala. **No la pegues en el chat de Claude ni la guardes en un documento.**
+3. Cópiala **entera**, con el botón de copiar, en el momento de crearla: normalmente la web solo la enseña esa vez. Es muy larga (unos 150 caracteres). **No copies el nombre ni el identificador de la clave**, y **no la pegues en el chat de Claude ni la guardes en un documento.**
 
 **Guardarla en el Llavero del Mac** (es un lugar seguro):
 
@@ -183,6 +183,12 @@ Para lanzar encargos, Bob necesita una **API key**: una contraseña larga que le
 3. Te pedirá la clave **dos veces**. Pégala con **Cmd + V** y pulsa **Intro** cada vez. **No verás nada mientras la pegas**: es normal, así no queda en pantalla.
 
 **Comprobar que funciona:** pídele a Claude «comprueba el bridge de Bob con delegate doctor». Si todo está bien, dirá **ok**. Claude comprueba la clave sin verla nunca.
+
+**Si Claude dice que Bob rechaza la clave (HTTP 401)**, no lo reintentes: fallará igual hasta que cambie la clave. Pídele a Claude «comprueba el bridge de Bob con delegate doctor». Te dirá cuánto mide la clave que guardaste y si tiene espacios o comillas, **sin enseñártela**:
+
+- **Si mide mucho menos de 150 caracteres o tiene espacios o comillas**, se copió mal. Crea una clave nueva, cópiala entera y guárdala otra vez en el Llavero.
+- **Si la forma es normal**, la clave está caducada, revocada o es de otra instancia. Crea una nueva en la instancia y el equipo con los que usas Bob, y guárdala otra vez.
+- **Si entras en Bob por la web de otra región** (como eu-de.bob.ibm.com), díselo a Claude: el bridge tiene que usar el servidor de esa región. La región no suele ser la causa de un 401, pero conviene que coincida.
 
 **Cuando caduque o te la cambien**, repite estos mismos pasos con la clave nueva: sustituye a la anterior.
 
@@ -234,7 +240,7 @@ Si la carpeta ya es un repositorio pero tiene cambios sin guardar, Claude te los
 | Claude no enseña la tarjeta | Abre una conversación nueva, o añade «usa la skill claude-o-bob» a tu petición. Comprueba que la carpeta está en `~/.claude/skills/claude-o-bob` |
 | Dice que un modo no existe | Corrige su nombre en `mi-configuracion.md` (apartado 7) |
 | Todo se lo queda Claude | Es normal en dudas, diseño y cambios pequeños. Si esperabas que fuera a Bob, revisa los nombres de tus modos |
-| Error de **clave**, **licencia** o **equipo** al enviar a Bob | No reintentes. Renueva la clave (apartado 8) o avisa a quien te instaló el bridge |
+| Error de **clave**, **licencia** o **equipo** al enviar a Bob | No reintentes. Si es un 401, sigue «Si Claude dice que Bob rechaza la clave» (apartado 8); si no, renueva la clave o avisa a quien te instaló el bridge |
 | El bridge dice que la carpeta **no es un repositorio**, **no tiene commits** o **no está limpia** | Pídele a Claude «prepara la carpeta para Bob». Te guiará como en el apartado 9 |
 | El bridge dice que la carpeta **no está registrada** (`allowed_repos`) | Pídele a Claude que la añada a la lista del bridge. Te pedirá permiso antes |
 | Bob se paró por el **tope de coste** | El trabajo puede estar casi hecho. Pídele a Claude que revise lo que entregó Bob antes de volver a lanzarlo |

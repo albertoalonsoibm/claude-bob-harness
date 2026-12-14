@@ -444,7 +444,7 @@ difieren):
 ### Preflight y `delegate doctor`
 
 Antes de crear el worktree, el adaptador hace **una** llamada
-`GET https://api.us-east.bob.ibm.com/admin/v1/profile` con la cabecera
+`GET {gateway}/admin/v1/profile` (por defecto `https://api.us-east.bob.ibm.com`) con la cabecera
 `Authorization: apikey …`, la misma que Bob hace al arrancar (medido en el bundle y en los
 logs de 2.0.7). Sin inferencia, sin coste, <1 s:
 
@@ -468,6 +468,40 @@ guarda en `state_dir/auth-status.json`, que lee la auditoría semanal.
 Devuelve versión de Bob, si está validada, flags de `bob run` que falten, origen de la clave,
 estado HTTP, licencia y caducidad de la instancia (`expires_at`), con exit 0 (ok), 1 o 3.
 
+`doctor` y el preflight informan también de la **forma** de la clave en `key_shape`:
+longitud y si tiene espacios, saltos de línea, comillas o caracteres no ASCII. Nunca el
+valor. Si algo de eso aparece, añaden un aviso en `warnings`: casi siempre es una clave mal
+pegada. Como referencia, la clave General con la que se validó el bridge mide 151 caracteres.
+
+### Gateway y región
+
+Bob tiene gateways regionales: `api.us-east`, `api.eu-de` y `api.jp-tok` `.bob.ibm.com`,
+con sus webs `bob.ibm.com`, `eu-de.bob.ibm.com` y `jp-tok.bob.ibm.com` (encontrados el
+14-dic-2026; puede haber más). Bob Shell usa us-east salvo que se indique otro con
+`--gateway-url`, `BOB_GATEWAY_URL` o `gatewayUrl` en `~/.bob/settings/settings.json`.
+
+El adaptador elige el gateway con el mismo orden que Bob (`BOB_GATEWAY_URL`, luego
+`gateway_url` en config.json, luego `gatewayUrl` de los ajustes de Bob, luego us-east), lo usa
+en el preflight y **se lo pasa a Bob** como `BOB_GATEWAY_URL`. Hasta v0.2.2, `gateway_url`
+solo cambiaba el preflight y Bob seguía en us-east.
+
+Medido el 14-dic: una clave creada en us-east es aceptada en `/admin/v1/profile` por los tres
+gateways. Un 401 en el perfil **no** se explica por la región: es una clave caducada,
+revocada, de otra instancia o mal copiada. Aun así, si entras en Bob por la web de otra región,
+pon su gateway en `gateway_url` para que el trabajo vaya a esa región.
+
+### Diagnosticar un 401
+
+1. No reintentes: con la misma clave fallarán todas las sesiones.
+2. `./delegate doctor` y mira `auth.reason`, `auth.detail`, `auth.key_shape` y `auth.warnings`.
+3. Si `key_shape` es mucho más corta que la referencia o marca espacios o comillas, la clave
+   se copió mal: es habitual copiar el nombre o el identificador de la clave en vez de la
+   clave, que la web suele enseñar una sola vez al crearla.
+4. Si la forma es normal, crea una clave nueva en la instancia y el equipo con los que usas
+   Bob, y guárdala como en «Renovar la API key».
+5. `key_source` dice de dónde la leyó el bridge: si es `dotenv`, el Llavero estaba vacío y
+   se usó el `.env`, que puede tener una clave antigua.
+
 ### Tipos de clave
 
 Bob ofrece dos (https://bob.ibm.com/docs/ide/account/api-keys); ambas valen para el bridge:
@@ -481,7 +515,8 @@ La clave en uso desde el 11-dic es General con un solo equipo (no necesita `team
 
 ### Renovar la API key (lo hace el usuario)
 
-1. Entra en Bob (https://bob.ibm.com) con tu cuenta, abre la gestión de API keys de tu
+1. Entra en Bob con tu cuenta (https://bob.ibm.com, o la web de tu región, como
+   https://eu-de.bob.ibm.com), abre la gestión de API keys de tu
    instancia/equipo y crea una clave nueva. Revoca la anterior si sigue listada.
 2. Guárdala en el Llavero sin que pase por la pantalla ni por el historial
    (`-w` sin valor la pide de forma interactiva):

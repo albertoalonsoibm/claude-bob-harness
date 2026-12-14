@@ -77,6 +77,11 @@ Avisos: <solo si los hay>
     - Sigue el README de `bridge/` paso a paso, contándole qué hace cada paso y **pidiendo permiso antes de cada uno**.
     - Comprueba antes que tiene Python 3.10 o superior, Git y Bob Shell. Si falta algo, díselo y para.
     - **La API key la guarda el usuario**, con el comando del README; tú no la tocas. Después compruébalo con `delegate doctor`.
+    - **Si `delegate doctor` da `auth_failed` (HTTP 401):** no reintentes ni preguntes primero por la región, que no suele ser la causa. Mira en su salida `auth.key_shape` y `auth.warnings`, que describen la clave sin mostrarla:
+      - si mide mucho menos de unos 150 caracteres o tiene espacios o comillas, se pegó mal: pídele que cree una clave nueva, la copie **entera** (no el nombre ni el identificador) y la guarde otra vez;
+      - si la forma es normal, está caducada, revocada o es de otra instancia: pídele que cree una nueva en la instancia y el equipo con los que usa Bob;
+      - si `auth.key_source` es `dotenv`, el Llavero está vacío y se está usando un `.env` que puede tener una clave antigua: díselo.
+    - **Si el usuario entra en Bob por la web de otra región** (por ejemplo `eu-de.bob.ibm.com` o `jp-tok.bob.ibm.com`), ofrécele poner `"gateway_url": "https://api.<región>.bob.ibm.com"` en el `config.json` del bridge, con su sí, y repite `delegate doctor`.
     - Al terminar, cambia en `mi-configuracion.md` «Tengo el bridge» a **sí** y la carpeta a `~/claude-bob/bridge`.
 
 ## Paso 4b. Antes de lanzar con el bridge: la carpeta tiene que ser un repositorio Git
@@ -124,7 +129,7 @@ Comprueba, en este orden, con comandos que solo leen, y para en el primero que f
 
 ## Reglas que no te saltas nunca
 
-1. **No toques la API key de Bob:** no la leas, no la escribas, no la pidas por el chat y no la pongas en un comando. Si falta o falla, dile al usuario que la renueve él siguiendo su guía.
+1. **No toques la API key de Bob:** no la leas, no la escribas, no la pidas por el chat y no la pongas en un comando. Si falta o falla, dile al usuario que la renueve él siguiendo su guía; si `delegate doctor` da un 401, sigue el diagnóstico del paso 4.
 2. **No lances nada en Bob sin el sí del usuario**, y no reintentes un encargo fallido por tu cuenta.
 3. **Escribir en sistemas reales por MCP nunca se delega** (regla R2).
 4. **No subas nada a internet con Git:** ni remotos, ni `push`, ni GitHub. Y no hagas fotos (commits) ni descartes cambios del usuario sin su sí.

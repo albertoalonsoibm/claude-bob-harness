@@ -1,3 +1,43 @@
+# Validación — 14 diciembre 2026 (tarde): gateway, región y claves rechazadas
+
+## Motivo
+
+Compañeros que instalaron la skill y el bridge reciben 401 en `delegate doctor`. Su sesión
+de Claude sugirió que la instancia podía estar en otra región.
+
+## Hechos medidos (sin gasto)
+
+- Existen gateways regionales: `api.us-east`, `api.eu-de` y `api.jp-tok` `.bob.ibm.com`
+  (responden 401 sin clave), con webs `eu-de.bob.ibm.com` y `jp-tok.bob.ibm.com` además de
+  `bob.ibm.com`. `ca-tor`, `br-sao`, `eu-es`, `eu-gb`, `us-south`, `au-syd` y otros no
+  resuelven. Puede haber más.
+- Bob Shell 2.1.0 (bundle): `gatewayUrl = --gateway-url ?? BOB_GATEWAY_URL ?? settings.gatewayUrl ?? us-east`.
+- La clave General de us-east es aceptada en `/admin/v1/profile` por los tres gateways
+  (`delegate doctor` con `BOB_GATEWAY_URL` apuntando a eu-de y a jp-tok: HTTP 200). Así que
+  **un 401 en el perfil no se explica por la región**.
+- Una clave inválida da en los tres:
+  `{"error":"unauthorized","message":"API Key verification failed: Invalid or expired API Key"}`.
+
+## Fallo encontrado y corregido
+
+`gateway_url` en config.json solo cambiaba el preflight: Bob no lo recibía y seguía en
+us-east. Ahora el adaptador resuelve el gateway en el mismo orden que Bob (añadiendo
+`gatewayUrl` de los ajustes de Bob, de donde lee solo esa clave) y se lo pasa a Bob como
+`BOB_GATEWAY_URL`.
+
+## Diagnóstico nuevo
+
+`key_shape` en el preflight y en `doctor`: longitud y presencia de espacios, comillas o
+caracteres no ASCII, nunca el valor. Si algo es sospechoso, un aviso en `warnings`. La clave
+General validada mide 151 caracteres.
+
+Descartado: buscar la región de la clave probando los otros gateways. Además de enviar la
+clave a más hosts, con perfiles aceptados en todas las regiones no aporta nada.
+
+5 pruebas nuevas, 111 en total, PASS.
+
+---
+
 # Validación — 14 diciembre 2026: Bob Shell 2.1.0
 
 Bob Shell **2.1.0** es la última versión publicada en npm (`@ibm/bob`, `dist-tags.latest`,

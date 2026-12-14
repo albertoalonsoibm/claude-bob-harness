@@ -291,6 +291,11 @@ def execute(argv, cwd, env, timeout, stdout, stderr, input_text=None,
 # needs no worktree. The key goes only into that request header: it is never
 # logged, returned, written or compared.
 GATEWAY_DEFAULT = "https://api.us-east.bob.ibm.com"
+# Bob has regional gateways (api.us-east, api.eu-de, api.jp-tok .bob.ibm.com,
+# found 14-dic-2026). Bob Shell uses us-east unless --gateway-url,
+# BOB_GATEWAY_URL or gatewayUrl in ~/.bob/settings/settings.json says otherwise.
+# Measured the same day: a key created on us-east is accepted on /admin/v1/profile
+# by all three, so a profile 401 is not explained by the region.
 PROFILE_PATH = "/admin/v1/profile"
 # Bob has two kinds of API key (bob.ibm.com/docs/ide/account/api-keys):
 #   general   - instance-wide; can read the admin profile; with several teams
@@ -314,8 +319,9 @@ MSG_KEY_MISSING = (
     "claude-bob-bridge, cuenta BOB_API_KEY) o en el .env del bridge y comprueba con "
     "`delegate doctor`. Nada se ha ejecutado; coste 0.")
 MSG_KEY_REJECTED = (
-    "El gateway de Bob ha rechazado la API key (HTTP {code}): caducada, revocada o de "
-    "otra instancia. Nada se ha ejecutado; coste 0. No reintentes: todas las sesiones "
+    "El gateway de Bob ha rechazado la API key (HTTP {code}): caducada, revocada, de "
+    "otra instancia o mal pegada (`delegate doctor` muestra su forma, nunca su valor). "
+    "Nada se ha ejecutado; coste 0. No reintentes: todas las sesiones "
     "fallarán igual hasta que el usuario cree una clave nueva en Bob, la guarde (README, "
     "«Renovar la API key») y lo compruebe con `delegate doctor`.")
 MSG_LICENSE = (
@@ -336,9 +342,23 @@ def redact(text, secret=None):
     return re.sub(r"[A-Za-z0-9_\-\.]{32,}", "<redacted>", text)
 
 
-def gateway_url(cfg):
+def bob_settings_gateway(bob_home=None):
+    """gatewayUrl from Bob's user settings, or None. Reads that single key."""
+    path = Path(bob_home or Path.home() / ".bob") / "settings" / "settings.json"
+    try:
+        value = json.loads(path.read_text()).get("gatewayUrl")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def gateway_url(cfg, bob_home=None):
+    """The gateway both the preflight and Bob use, in Bob's own precedence:
+    BOB_GATEWAY_URL, then the bridge config, then Bob's settings, then us-east.
+    run_task passes the result to Bob as BOB_GATEWAY_URL, so the key is never
+    checked against one gateway and used against another."""
     return (os.environ.get("BOB_GATEWAY_URL") or cfg.get("gateway_url")
-            or GATEWAY_DEFAULT).rstrip("/")
+            or bob_settings_gateway(bob_home) or GATEWAY_DEFAULT).rstrip("/")
 
 
 def fetch_profile(url, key, team_id=None, timeout=10):
@@ -411,6 +431,16 @@ def summarise_profile(doc):
     return {"profiles": profiles, "is_internal": internal, "instance_expiry": expiries}
 
 
+def key_shape(key):
+    """Shape of the key, never its value: enough to spot a bad paste."""
+    return {"length": len(key),
+            "whitespace": any(c.isspace() for c in key),
+            "quotes": any(c in "\"'`" for c in key),
+            "non_ascii": any(ord(c) > 126 or ord(c) < 32 for c in key),
+            "suspicious": any(c.isspace() or c in "\"'`" or ord(c) > 126 or ord(c) < 32
+                              for c in key)}
+
+
 def check_auth(cfg, env, bob_home=None):
     """Preflight: is the key accepted, is a team needed, is the licence settled?
 
@@ -426,6 +456,11 @@ def check_auth(cfg, env, bob_home=None):
     if not key:
         info.update(status="auth_failed", reason="missing", message=MSG_KEY_MISSING)
         return info
+    info["key_shape"] = key_shape(key)
+    if info["key_shape"]["suspicious"]:
+        info["warnings"].append(
+            "La clave tiene espacios, saltos de línea, comillas o caracteres no ASCII: "
+            "casi seguro que se pegó mal. Vuelve a guardarla copiándola de nuevo.")
     code, body = fetch_profile(info["gateway"] + PROFILE_PATH, key, cfg.get("team_id"))
     info["http_status"] = code
     if code in (401, 403):
@@ -686,6 +721,9 @@ def run_task(cfg, task, continuation=None):
     # Bob 2.0.7 refuses to start if BOBSHELL_API_KEY and BOB_API_KEY differ; the
     # bridge owns exactly one source of the key.
     env.pop("BOBSHELL_API_KEY", None)
+    # Same gateway for the preflight and for Bob. Before this, gateway_url in
+    # config.json moved only the preflight, and Bob kept using us-east.
+    env["BOB_GATEWAY_URL"] = gateway_url(cfg)
     # A missing key is no longer a bare rejection: the preflight below records it
     # as auth_failed in a job folder, so the audit sees blocked delegations too.
     check_env = make_check_env(env)

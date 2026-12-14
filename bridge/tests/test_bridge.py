@@ -14,6 +14,9 @@ bridge = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bridge)
 
 
+REAL_SETTINGS_GATEWAY = bridge.bob_settings_gateway
+
+
 class BridgeFixture(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -39,6 +42,11 @@ class BridgeFixture(unittest.TestCase):
         self.cfg["preflight_auth"] = False
         self.env = patch.dict(os.environ, {"BOB_API_KEY": "fake-test-key"})
         self.env.start()
+        os.environ.pop("BOB_GATEWAY_URL", None)
+        # The user's own ~/.bob/settings.json must not steer the tests.
+        no_settings = patch.object(bridge, "bob_settings_gateway", return_value=None)
+        no_settings.start()
+        self.addCleanup(no_settings.stop)
         self.addCleanup(self.env.stop)
         self.addCleanup(self.tmp.cleanup)
 
@@ -621,6 +629,64 @@ class AuthTests(BridgeFixture):
         d = bridge.doctor(self.cfg, {"BOB_API_KEY": self.KEY, "PATH": os.environ["PATH"]})
         self.assertEqual(d["status"], "cli_changed")
         self.assertFalse(d["bob_version_verified"])
+
+
+    # --- Gateway: the one the preflight checks is the one Bob uses
+    EU = "https://api.eu-de.bob.ibm.com"
+
+    def by_url(self, accepted_prefix):
+        def answer(url, key, team_id=None, timeout=10):
+            if url.startswith(accepted_prefix):
+                return 200, self.profile()
+            return 401, '{"error":"unauthorized","message":"API Key verification failed: Invalid or expired API Key"}'
+        p = patch.object(bridge, "fetch_profile", side_effect=answer)
+        mock = p.start()
+        self.addCleanup(p.stop)
+        return mock
+
+    def test_bob_receives_the_gateway_the_preflight_checked(self):
+        self.cfg["gateway_url"] = self.EU
+        mock = self.by_url(self.EU)
+        out = self.root / "gw.txt"
+        self.fake_bob(f"import os\npathlib.Path({str(out)!r}).write_text(os.environ.get('BOB_GATEWAY_URL',''))\n"
+                      + self.emit())
+        r = bridge.run_task(self.cfg, self.task)
+        self.assertEqual(r["status"], "completed_unverified")
+        self.assertEqual(out.read_text(), self.EU)
+        self.assertTrue(mock.call_args_list[0].args[0].startswith(self.EU))
+
+    def test_gateway_precedence(self):
+        with patch.object(bridge, "bob_settings_gateway", return_value="https://api.jp-tok.bob.ibm.com/"):
+            self.assertEqual(bridge.gateway_url({}), "https://api.jp-tok.bob.ibm.com")
+            self.assertEqual(bridge.gateway_url({"gateway_url": self.EU}), self.EU)
+            with patch.dict(os.environ, {"BOB_GATEWAY_URL": "https://x.example"}):
+                self.assertEqual(bridge.gateway_url({"gateway_url": self.EU}), "https://x.example")
+        self.assertEqual(bridge.gateway_url({}), bridge.GATEWAY_DEFAULT)
+
+    def test_key_shape_flags_a_bad_paste_without_the_value(self):
+        self.stub(401, self.REVOKED)
+        info = bridge.check_auth(self.cfg, {"BOB_API_KEY": " " + self.KEY + "\n"})
+        self.assertTrue(info["key_shape"]["suspicious"])
+        self.assertTrue(info["key_shape"]["whitespace"])
+        self.assertTrue(any("se pegó mal" in w for w in info["warnings"]))
+        self.assertNotIn(self.KEY, json.dumps(info))
+
+    def test_key_shape_of_a_clean_key(self):
+        self.stub(200, self.profile())
+        info = bridge.check_auth(self.cfg, {"BOB_API_KEY": self.KEY})
+        self.assertEqual(info["key_shape"]["length"], len(self.KEY))
+        self.assertFalse(info["key_shape"]["suspicious"])
+        self.assertEqual(info["warnings"], [])
+
+    def test_bob_settings_gateway_reads_only_that_key(self):
+        home = self.root / "bobhome"
+        (home / "settings").mkdir(parents=True)
+        f = home / "settings" / "settings.json"
+        f.write_text(json.dumps({"gatewayUrl": self.EU, "licenseConsent": True}))
+        self.assertEqual(REAL_SETTINGS_GATEWAY(home), self.EU)
+        f.write_text(json.dumps({"licenseConsent": True}))
+        self.assertIsNone(REAL_SETTINGS_GATEWAY(home))
+        self.assertIsNone(REAL_SETTINGS_GATEWAY(self.root / "missing"))
 
 
 class AuditAuthTests(unittest.TestCase):
