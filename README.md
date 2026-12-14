@@ -37,4 +37,4 @@ Herramientas para que **Claude Code** reparta trabajo con **IBM Bob**: Claude de
 
 Antes de esta versión, el bridge se publicó como `claude-bob-bridge v0.1.0`, en un repo que ahora está archivado.
 
-Validado con Bob Shell 2.0.5 y 2.0.7. Si actualizas Bob, comprueba `bob run --help` y ejecuta `delegate doctor`.
+Validado con Bob Shell 2.0.5, 2.0.7 y 2.1.0 (la última, a 14-dic-2026). Si actualizas Bob, comprueba `bob run --help` y ejecuta `delegate doctor`.

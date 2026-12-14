@@ -15,6 +15,13 @@ No requiere servidor MCP, API de Anthropic ni dependencias Python externas.
 `delegate continue` (encargo nuevo con contexto reducido y topes de cadena). Probado con Bob
 simulado (29 pruebas nuevas). Ver «Recuperar encargos que Bob corta por límite».
 
+**14 de diciembre de 2026:** revalidado contra **Bob Shell 2.1.0**, la última versión publicada
+(paquete npm `@ibm/bob`; antes `bobshell`). Mismos flags, mismo JSON de salida, mismos
+mensajes de límite, clave y licencia. Dos encargos reales: uno completo (`completed_unverified`,
+patch correcto) y uno cortado a 2 vueltas (`execution_failed` + `aborted_by`). Único cambio:
+`last_message` puede llegar como `null`, y el adaptador lo trata como texto vacío. Ver
+`VALIDATION.md`.
+
 **11 de diciembre de 2026:** revalidado contra **Bob Shell 2.0.7** (instalado el 1-dic; misma
 superficie de flags que 2.0.5, comprobada con `bob run --help` y por `delegate doctor`).
 Nuevo: preflight de credencial y licencia (`auth_failed`, `license_required`,
@@ -121,7 +128,7 @@ debe editarla para saltarse repositorios, checks ni límites.
 
 ## Versiones de Bob y superficie CLI
 
-Validado contra **Bob Shell 2.0.5** y **2.0.7** (11-dic-2026: mismos flags), cuya CLI coincide con el diseño original del adaptador:
+Validado contra **Bob Shell 2.0.5**, **2.0.7** (11-dic-2026) y **2.1.0** (14-dic-2026), con los mismos flags, cuya CLI coincide con el diseño original del adaptador:
 `bob run` headless, `--workspace`, `--format json`, `--mode agent|ask|plan`, `--max-turns`,
 `--max-cost`, `--disable-mcp`, `--disable-subagents`, `--disable-tool-groups`, `--trust`,
 `--team-id`, `--accept-license`. El prompt se envía por stdin y stdin se cierra al terminar.
@@ -265,7 +272,7 @@ gracias al `.gitignore` del proyecto. Para proyectos Python, ignora el bytecode 
 | mode | Cualquier slug de modo que Bob resuelva: `agent`, `ask`, `plan` o un modo personalizado |
 | objective / acceptance | Objetivo y criterios no vacíos |
 | context | Archivos relevantes, decisiones y restricciones |
-| max_turns / max_cost | Topes por invocación, aplicados por Bob 2.0.5 (coste en USD según su doc) |
+| max_turns / max_cost | Topes por invocación, aplicados por Bob 2.0.5–2.1.0 (coste en USD según su doc) |
 | timeout_seconds | Tiempo máximo para Bob |
 | checks | Nombres de comandos de validación registrados por el usuario |
 | max_continuations / chain_max_cost | Opcionales: topes de la cadena de `continue` (ver «Recuperar encargos…») |

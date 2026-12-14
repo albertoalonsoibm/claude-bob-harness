@@ -210,7 +210,7 @@ def record_check_side_effects(work, job, base, bob_tree, result):
 
 
 def parse_bob_output(path):
-    """Parse Bob Shell 2.0.5 `run --format json`.
+    """Parse Bob Shell 2.0.5-2.1.0 `run --format json`.
 
     The stream is JSON Lines, not one document: zero or more diagnostic objects
     (e.g. {"type": "error", "severity": "error", "message": ...}) followed by the
@@ -300,7 +300,7 @@ PROFILE_PATH = "/admin/v1/profile"
 # So a 401 on the profile is confirmed on the inference model list, which Bob
 # itself fetches at start-up and which spends nothing.
 MODEL_INFO_PATH = "/inference/v1/model/info"
-BOB_VERIFIED = ("2.0.5", "2.0.7")
+BOB_VERIFIED = ("2.0.5", "2.0.7", "2.1.0")
 EXPECTED_RUN_FLAGS = ("--workspace", "--format", "--mode", "--max-turns", "--max-cost",
                       "--disable-subagents", "--trust", "--accept-license", "--team-id",
                       "--disable-tool-groups", "--disable-mcp")
@@ -807,7 +807,9 @@ def run_task(cfg, task, continuation=None):
             result["bob"] = payload
             # 2.0.5 puts the agent's answer in last_message and the spend in
             # stats.session_costs. Surface both so result.json is self-contained.
-            result["bob_response"] = payload.get("last_message", "")
+            # 2.1.0 writes last_message: null when the agent left no message;
+            # keep bob_response a string either way.
+            result["bob_response"] = payload.get("last_message") or ""
             result["bob_cost"] = payload.get("stats", {}).get("session_costs")
             if diagnostics:
                 result["bob_diagnostics"] = diagnostics

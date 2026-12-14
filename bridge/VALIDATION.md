@@ -1,3 +1,45 @@
+# Validación — 14 diciembre 2026: Bob Shell 2.1.0
+
+Bob Shell **2.1.0** es la última versión publicada en npm (`@ibm/bob`, `dist-tags.latest`,
+publicada el 9-nov-2026). El paquete cambió de nombre: antes era `bobshell`, ahora
+`@ibm/bob`; el binario sigue siendo `bob`.
+
+## Análisis estático del bundle (`dist/bob.js`), sin gasto
+
+| Lo que usa el adaptador | En 2.1.0 |
+|---|---|
+| Los 11 flags de `bob run` | Presentes (`delegate doctor`: `run_flags_missing: []`). Nuevos y no usados: `--command-security`, `--config-dir`, `--log-level` |
+| Objeto final `{"type":"result","status":"success","stats":{…,"session_costs","max_cost","tool_calls"},"last_message":…}` | Igual. **Cambio:** `last_message` es `null` si el agente no dejó mensaje |
+| Diagnóstico al agotar turnos: «The task reached the maximum of N turns.» | Igual, `severity: "error"` |
+| Diagnóstico al agotar coste: «The task reached the cost limit of X (spent: Y).» | Igual, `severity: "error"` |
+| «Nested session not allowed», «Invalid or expired API key», «Bob API key is required», «license agreement is required», «agree to the license», «Team ID is required» | Presentes |
+| `BOBSHELL_API_KEY` y `BOB_API_KEY` distintas → se niega a arrancar | Igual |
+| Gateway `https://api.us-east.bob.ibm.com`, `/admin/v1` + `/profile`, `/inference/v1` + `/model/info`, cabecera `apikey <clave>` | Igual |
+| Grupos de herramientas | Las listas de grupos del bundle no traen nombres nuevos respecto a `BOB_TOOL_GROUPS` |
+| Rutas de `custom_modes.yaml` (`~/.bob/settings`, `plugins/*`, workspace) | Iguales |
+
+## Encargos reales (14-dic, repo desechable de un commit, modos globales sin MCP)
+
+| Encargo | Modo | Topes | Resultado | Coste |
+|---|---|---|---|---|
+| Crear `test_calc.py` | `test-engineer` | 25 vueltas, 0,5 | `completed_unverified`, exit 0, 5 llamadas a herramientas, 22 s. Patch con un archivo nuevo; `git apply --check` OK; los 3 tests pasan al ejecutarlos aparte | 0,409 |
+| Revisión con 2 vueltas a propósito | `code-reviewer` | 2 vueltas, 0,3 | `execution_failed`, `aborted_by: ["The task reached the maximum of 2 turns."]`, `bob.status: success`, exit 0 | 0,146 |
+
+`delegate doctor`: `bob_version: 2.1.0`, flags completos, clave `ok`. stderr solo trae el
+`ExperimentalWarning` de SQLite de Node, como en 2.0.5.
+
+No probado con gasto: el corte por coste (mismo mecanismo y mensaje en el bundle; cubierto
+con Bob simulado) y `--resume`.
+
+## Cambios en el adaptador
+
+- `BOB_VERIFIED` incluye `2.1.0`: `delegate doctor` deja de avisar.
+- `bob_response` es `""` cuando `last_message` llega `null`.
+- 3 pruebas nuevas: `last_message` nulo, corte por coste con el mensaje de 2.1.0, y `doctor`
+  con 2.1.0 y aviso de SQLite en stderr. **106 pruebas unitarias PASS.**
+
+---
+
 # Validación — 11 diciembre 2026 (tarde): recuperar encargos cortados por límite
 
 ## Problema

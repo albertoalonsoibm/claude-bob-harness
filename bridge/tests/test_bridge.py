@@ -126,6 +126,28 @@ class BridgeTests(BridgeFixture):
         self.assertEqual(r["status"], "execution_failed")
         self.assertEqual(r["checks"], [])
 
+    def test_cost_limit_abort_is_failure_despite_success_status(self):
+        # Bob 2.1.0 (bundle): the cost cap emits the same kind of error
+        # diagnostic as the turn cap, with the result still "success".
+        self.fake_bob(self.diag("The task reached the cost limit of 0.3 (spent: 0.33).")
+                      + self.emit(cost=0.33))
+        r = bridge.run_task(self.cfg, self.task)
+        self.assertEqual(r["status"], "execution_failed")
+        self.assertIn("cost limit", r["aborted_by"][0])
+        self.assertEqual(r["bob_cost"], 0.33)
+
+    def test_null_last_message_becomes_empty_response(self):
+        # Measured in the 2.1.0 bundle: last_message is null when the agent
+        # left no message. bob_response must stay a string.
+        payload = {"type": "result", "timestamp": "2026-12-14T00:00:00.000Z",
+                   "status": "success", "last_message": None,
+                   "stats": {"task_id": "fake", "duration_ms": 1,
+                             "session_costs": 0.01, "max_cost": 2, "tool_calls": 0}}
+        self.fake_bob("print(%r)" % json.dumps(payload))
+        r = bridge.run_task(self.cfg, self.task)
+        self.assertEqual(r["status"], "completed_unverified")
+        self.assertEqual(r["bob_response"], "")
+
     def test_non_error_diagnostics_do_not_fail_the_run(self):
         self.fake_bob(self.diag("minor notice", severity="warning") + self.emit())
         r = bridge.run_task(self.cfg, self.task)
@@ -577,6 +599,20 @@ class AuthTests(BridgeFixture):
         self.assertEqual(d["status"], "auth_failed")
         self.assertEqual(d["auth"]["key_source"], "keychain")
         self.assertNotIn(self.KEY, json.dumps(d))
+
+    def test_doctor_accepts_bob_2_1_0(self):
+        # Real 2.1.0 prints the version on stdout and a Node SQLite warning on
+        # stderr; only stdout is parsed.
+        self.fake.write_text("#!" + sys.executable + "\nimport sys\n"
+                             "sys.stderr.write('ExperimentalWarning: SQLite\\n')\n"
+                             "print('2.1.0') if sys.argv[1:] == ['--version'] else "
+                             "print(' '.join(%r))\n" % list(bridge.EXPECTED_RUN_FLAGS))
+        self.fake.chmod(0o700)
+        self.stub(200, self.profile())
+        d = bridge.doctor(self.cfg, {"BOB_API_KEY": self.KEY, "PATH": os.environ["PATH"]})
+        self.assertEqual(d["bob_version"], "2.1.0")
+        self.assertTrue(d["bob_version_verified"])
+        self.assertNotIn("warning_version", d)
 
     def test_doctor_flags_a_changed_cli(self):
         self.fake.write_text("#!" + sys.executable + "\nprint('9.9.9')\n")
