@@ -28,13 +28,13 @@ decisión JSON {destino, modo, grupos, motivo, reglas_aplicadas, riesgo, senales
 **1. Instalar.**
 
 ```bash
-pipx install "git+https://github.com/albertoalonsoibm/claude-bob-harness.git@v0.2.0#subdirectory=router"
+pipx install "git+https://github.com/albertoalonsoibm/claude-bob-harness.git@v0.2.1#subdirectory=router"
 ```
 
 O en modo desarrollo:
 
 ```bash
-git clone --branch v0.2.0 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob && cd ~/claude-bob/router && pip install -e .
+git clone --branch v0.2.1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob && cd ~/claude-bob/router && pip install -e .
 ```
 
 **2. Probar sin bridge**, desde la carpeta `router/` del repo clonado, con el catálogo de modos de ejemplo:

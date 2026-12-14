@@ -23,7 +23,7 @@ Herramientas para que **Claude Code** reparta trabajo con **IBM Bob**: Claude de
 - **Con conocimientos técnicos:** clona una versión etiquetada y sigue los README de [router/](router/README.md) y [bridge/](bridge/README.md):
 
   ```bash
-  git clone --branch v0.2.0 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob
+  git clone --branch v0.2.1 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob
   ```
 
   El bridge queda en `~/claude-bob/bridge`, que es donde el router lo busca por defecto.
@@ -33,6 +33,7 @@ Herramientas para que **Claude Code** reparta trabajo con **IBM Bob**: Claude de
 | Versión | Contenido |
 |---|---|
 | `v0.2.0` | Router, bridge y skill sin código juntos en un único repo, más el diagrama por capas |
+| `v0.2.1` | La skill comprueba Git antes de lanzar con el bridge y guía la creación del repositorio; la guía explica que Git no es GitHub |
 
 Antes de esta versión, el bridge se publicó como `claude-bob-bridge v0.1.0`, en un repo que ahora está archivado.
 
