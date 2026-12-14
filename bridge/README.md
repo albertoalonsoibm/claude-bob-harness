@@ -57,7 +57,7 @@ y 2.0.5. Detalle de evidencias y cifras en `VALIDATION.md`.
 1. Descarga **la versión etiquetada**, no la rama principal, en una carpeta estable:
 
    ```bash
-   git clone --branch v0.2.1 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob
+   git clone --branch v0.2.2 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob
    ```
 
    El bridge queda en `~/claude-bob/bridge`. Los comandos de este README (`./delegate`, `config.json`…) se ejecutan desde esa carpeta.
