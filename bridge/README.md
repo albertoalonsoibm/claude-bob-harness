@@ -2,7 +2,7 @@
 
 > **Proyecto experimental, no es un producto oficial de IBM.** Ejecuta Bob Shell y comandos con tus permisos y maneja tu API key de Bob. Revisa el código antes de instalarlo y usa siempre una versión etiquetada.
 >
-> Para decidir **qué** se delega existe un router aparte: [claude-bob-router](https://github.com/albertoalonsoibm/claude-bob-router). Este repo es el que **lanza** los encargos.
+> Forma parte del repo [claude-bob-harness](../README.md). El [router](../router) decide **qué** se delega; el bridge es el que **lanza** los encargos.
 
 Primera implementación: Claude Code invoca este runner mediante su herramienta de terminal.
 Bob Shell resuelve el encargo; Python devuelve estado, logs, estadísticas, worktree y patch.
@@ -50,8 +50,10 @@ y 2.0.5. Detalle de evidencias y cifras en `VALIDATION.md`.
 1. Descarga **la versión etiquetada**, no la rama principal, en una carpeta estable:
 
    ```bash
-   git clone --branch v0.1.0 --depth 1 https://github.com/albertoalonsoibm/claude-bob-bridge.git ~/claude-bob-bridge
+   git clone --branch v0.2.0 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob
    ```
+
+   El bridge queda en `~/claude-bob/bridge`. Los comandos de este README (`./delegate`, `config.json`…) se ejecutan desde esa carpeta.
 2. Comprueba Python 3.10+, Git y Bob Shell:
 
 ```bash
@@ -482,7 +484,7 @@ La clave en uso desde el 11-dic es General con un solo equipo (no necesita `team
    ```
 
 3. Comprueba: `./delegate doctor` debe dar `"status": "ok"` y `key_source: keychain`.
-4. Borra la copia en claro: `rm ~/claude-bob-bridge/.env` (doctor avisa si aún existe).
+4. Borra la copia en claro: `rm ~/claude-bob/bridge/.env` (doctor avisa si aún existe).
    Revisa también si `~/.bob/.env` contiene una clave antigua.
 
 Rotación: repite 1–4; `-U` sustituye la entrada existente. El gateway no expone la

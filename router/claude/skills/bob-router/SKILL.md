@@ -16,7 +16,7 @@ El router **no ejecuta nada**.
 
 ## Pasos
 
-1. Comprueba que está instalado: `bob-router --help`. Si no, dile al usuario cómo instalarlo (README del repo `claude-bob-router`) y para.
+1. Comprueba que está instalado: `bob-router --help`. Si no, dile al usuario cómo instalarlo (README de `router/` en el repo `claude-bob-harness`) y para.
 2. Ejecuta el router con la petición del usuario tal cual, el repo de trabajo y los archivos relevantes:
 
    ```bash

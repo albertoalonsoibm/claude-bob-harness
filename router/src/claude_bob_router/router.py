@@ -46,7 +46,16 @@ ENV_BRIDGE_DIR = "CLAUDE_BOB_BRIDGE_DIR"
 ENV_CONFIG = "CLAUDE_BOB_ROUTER_CONFIG"
 ENV_LOG = "CLAUDE_BOB_ROUTER_LOG"
 DEFAULT_CONFIG = Path("~/.config/claude-bob-router/config.json")
-DEFAULT_BRIDGE_DIR = Path("~/claude-bob-bridge")
+# Dónde buscar el bridge si no se indica: dentro del repo claude-bob-harness clonado en
+# ~/claude-bob, o en una instalación suelta antigua. Gana la primera que tenga `delegate`.
+DEFAULT_BRIDGE_DIRS = (Path("~/claude-bob/bridge"), Path("~/claude-bob-bridge"))
+
+
+def default_bridge_dir() -> Path:
+    for d in DEFAULT_BRIDGE_DIRS:
+        if (d.expanduser() / "delegate").exists():
+            return d
+    return DEFAULT_BRIDGE_DIRS[0]
 DEFAULT_LOG = Path("~/.local/state/claude-bob-router/decisions.jsonl")
 
 
@@ -131,7 +140,7 @@ def load_settings(config_path: str | Path | None = None, bridge_dir: str | Path 
         cfg = json.loads(cfg_file.read_text())
     elif config_path:
         raise FileNotFoundError(f"No existe el archivo de configuración: {cfg_file}")
-    bdir = bridge_dir or os.environ.get(ENV_BRIDGE_DIR) or cfg.get("bridge_dir") or DEFAULT_BRIDGE_DIR
+    bdir = bridge_dir or os.environ.get(ENV_BRIDGE_DIR) or cfg.get("bridge_dir") or default_bridge_dir()
     log = log_path or os.environ.get(ENV_LOG) or cfg.get("decisions_log") or DEFAULT_LOG
     limits = dict(DEFAULT_LIMITS)
     limits.update(cfg.get("limits", {}))

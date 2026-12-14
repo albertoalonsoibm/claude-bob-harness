@@ -1,4 +1,6 @@
-# claude-bob-router
+# Router
+
+Parte del repo [claude-bob-harness](../README.md). El paquete Python se llama `claude-bob-router`.
 
 Router explícito y auditable que decide quién se queda cada petición cuando Claude Code trabaja con **IBM Bob**: la resuelve Claude, se delega en Bob Shell con un modo concreto, o se manda a Bob IDE.
 
@@ -19,23 +21,23 @@ decisión JSON {destino, modo, grupos, motivo, reglas_aplicadas, riesgo, senales
 
 - Solo biblioteca estándar, Python ≥ 3.10. Sin dependencias.
 - **No lanza nada.** Genera el encargo y la orden; lanzarlo es decisión de quien lo usa.
-- **El bridge no está incluido.** Para generar encargos y leer el catálogo en vivo hace falta un bridge Claude → Bob con la interfaz `delegate` (`delegate modes`, `delegate run`) y un `config.json` con los checks por repo. Sin bridge, el router funciona igual con un catálogo capturado (`--catalog-file`).
+- **El bridge está en este mismo repo, en [../bridge](../bridge).** Para generar encargos y leer el catálogo en vivo hace falta tenerlo instalado (`delegate modes`, `delegate run`) y con un `config.json` que registre los checks de cada repo. Sin bridge, el router funciona igual con un catálogo capturado (`--catalog-file`).
 
 ## Arranque rápido
 
 **1. Instalar.**
 
 ```bash
-pipx install git+https://github.com/albertoalonsoibm/claude-bob-router.git
+pipx install "git+https://github.com/albertoalonsoibm/claude-bob-harness.git@v0.2.0#subdirectory=router"
 ```
 
 O en modo desarrollo:
 
 ```bash
-git clone https://github.com/albertoalonsoibm/claude-bob-router.git && cd claude-bob-router && pip install -e .
+git clone --branch v0.2.0 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob && cd ~/claude-bob/router && pip install -e .
 ```
 
-**2. Probar sin bridge**, desde la carpeta del repo clonado, con el catálogo de modos de ejemplo:
+**2. Probar sin bridge**, desde la carpeta `router/` del repo clonado, con el catálogo de modos de ejemplo:
 
 ```bash
 bob-router "Extrae las tablas de este PDF" --files a.pdf --catalog-file tests/fixtures/modes.json --dry-run --no-log
@@ -114,7 +116,7 @@ Precedencia: **opción de línea de comandos > variable de entorno > archivo de 
 | Ajuste | Opción | Variable de entorno | Clave en el archivo | Por defecto |
 |---|---|---|---|---|
 | Archivo de configuración | `--config` | `CLAUDE_BOB_ROUTER_CONFIG` | — | `~/.config/claude-bob-router/config.json` |
-| Carpeta del bridge | `--bridge-dir` | `CLAUDE_BOB_BRIDGE_DIR` | `bridge_dir` | `~/claude-bob-bridge` |
+| Carpeta del bridge | `--bridge-dir` | `CLAUDE_BOB_BRIDGE_DIR` | `bridge_dir` | `~/claude-bob/bridge`, o `~/claude-bob-bridge` si solo existe esa |
 | Log de decisiones | `--log` | `CLAUDE_BOB_ROUTER_LOG` | `decisions_log` | `~/.local/state/claude-bob-router/decisions.jsonl` |
 | Topes globales | — | — | `limits` | `max_turns` 25, `max_cost` 2, `timeout_seconds` 600 |
 | Topes por modo | — | — | `limits_by_mode` | ninguno |

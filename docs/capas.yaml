@@ -1,0 +1,248 @@
+# Diagrama por capas del harness Claude Code + IBM Bob, para la guía de usuarios no técnicos.
+# Se regenera con:  python3 <skill ibm-architecture-diagrams>/scripts/iad.py render capas.yaml -o . --name capas
+spec_version: "1.0"
+
+meta:
+  title: Claude + Bob, capa a capa
+  subtitle: Quién decide, quién lanza, quién ejecuta y qué toca sistemas reales
+  audience: Usuarios no técnicos de la skill claude-o-bob
+  status: observed
+  description: >
+    El usuario pide algo a Claude en Claude Code. La skill claude-o-bob o el router
+    deciden si lo hace Claude, Bob o Bob IDE. Si va a Bob, el bridge lo lanza en Bob
+    Shell con la API key del Llavero y con topes, y devuelve un patch sellado y un
+    estado. Bob trabaja con un modo; si el modo trae MCP, accede a sistemas reales
+    sin pedir aprobación.
+
+semantics:
+  sources:
+    - id: repo
+      kind: code
+      path: claude-bob-harness (router/, bridge/, skill-sin-codigo/)
+      note: router.py, bridge.py y SKILL.md leídos directamente
+    - id: medido
+      kind: docs
+      path: bridge/VALIDATION.md y benchmark de coste del 11-dic-2026
+      note: comportamiento de Bob Shell 2.0.5 y 2.0.7 comprobado con encargos reales
+
+  categories:
+    - id: persona
+      tag: PERSONA
+      legend: "Persona"
+      shape: stadium
+      fill: white
+      stroke: gray-70
+    - id: asistente
+      tag: CLAUDE
+      legend: "Claude: coordina, diseña y revisa"
+      shape: box
+      fill: blue-10
+      stroke: blue-60
+      accent: left
+    - id: reglas
+      tag: DECIDE
+      legend: "Reglas de decisión (skill sin código o router)"
+      shape: box
+      fill: white
+      stroke: blue-60
+      accent: top
+    - id: lanzador
+      tag: BRIDGE
+      legend: "Programa local que lanza y controla los encargos"
+      shape: box
+      fill: gray-10
+      stroke: gray-70
+      accent: left
+    - id: bob
+      tag: BOB
+      legend: "IBM Bob: ejecuta encargos concretos"
+      shape: box
+      fill: purple-10
+      stroke: purple-60
+      accent: left
+    - id: modo
+      tag: MODO
+      legend: "Modo de Bob: especialidad y grupos de herramientas"
+      shape: box
+      fill: white
+      stroke: purple-60
+      accent: top
+    - id: conector
+      tag: MCP
+      legend: "Servidor MCP: conecta un asistente con sistemas reales"
+      shape: box
+      fill: white
+      stroke: blue-80
+    - id: secreto
+      tag: SECRETO
+      legend: "Almacén seguro de la API key"
+      shape: cylinder
+      fill: gray-10
+      stroke: gray-70
+    - id: externo
+      tag: EXTERNO
+      legend: "Servicio o sistema fuera de tu Mac"
+      shape: double-box
+      fill: white
+      stroke: gray-70
+
+  edge_kinds:
+    - id: paso
+      legend: "Paso del recorrido principal (numerado)"
+      color: gray-100
+      arrow: solid
+      width: 1.5
+    - id: vuelta
+      legend: "Resultado que vuelve"
+      color: gray-70
+      dash: "6 3"
+      arrow: open
+    - id: usa
+      legend: "Usa o consulta"
+      color: gray-50
+      dash: "2 3"
+      arrow: open
+    - id: aprobado
+      legend: "Acceso a sistemas reales con tu aprobación"
+      color: blue-60
+      arrow: solid
+    - id: sinaprobar
+      legend: "Acceso a sistemas reales sin pedir aprobación"
+      color: red-60
+      arrow: solid
+      width: 1.5
+
+  group_kinds:
+    - id: frontera
+      legend: "Dónde corre cada pieza"
+      stroke: gray-70
+      dash: "6 3"
+      fill: null
+    - id: pieza
+      legend: "Aplicación o componente"
+      stroke: gray-30
+      fill: gray-10
+
+  groups:
+    - id: mac
+      label: Tu Mac
+      kind: frontera
+    - id: claudecode
+      label: "Capa 1 · Claude Code (la app)"
+      kind: pieza
+      parent: mac
+    - id: puente
+      label: "Capa 2 · Bridge (opcional)"
+      kind: pieza
+      parent: mac
+    - id: bobshell_g
+      label: "Capa 3 · Bob Shell"
+      kind: pieza
+      parent: mac
+    - id: fuera
+      label: Fuera de tu Mac
+      kind: frontera
+
+  nodes:
+    - id: usuario
+      type: persona
+      label: Tú
+      sublabel: Pides las cosas como siempre
+      certainty: verified_code
+    - id: claude
+      type: asistente
+      label: Claude
+      sublabel: Recibe la petición y la resuelve o la reparte
+      group: claudecode
+      certainty: verified_code
+      source_refs: [repo]
+    - id: decide
+      type: reglas
+      label: Skill claude-o-bob o router
+      sublabel: Decide quién lo hace, con qué modo y qué tope
+      detail: ["Claude · Bob · Bob IDE"]
+      group: claudecode
+      certainty: verified_code
+      source_refs: [repo]
+    - id: mcp_claude
+      type: conector
+      label: Servidores MCP de Claude
+      sublabel: Opcionales
+      group: claudecode
+      certainty: verified_code
+    - id: llavero
+      type: secreto
+      label: Llavero de macOS
+      sublabel: Guarda la API key de Bob
+      group: puente
+      certainty: verified_code
+      source_refs: [repo]
+    - id: bridge
+      type: lanzador
+      label: Bridge
+      sublabel: Lanza el encargo y lo vigila
+      detail: ["copia aislada del proyecto", "topes de turnos y coste", "patch sellado + checks"]
+      group: puente
+      certainty: verified_code
+      source_refs: [repo, medido]
+    - id: bob_shell
+      type: bob
+      label: Bob Shell
+      sublabel: Hace el encargo sin ventanas
+      group: bobshell_g
+      certainty: verified_code
+      source_refs: [medido]
+    - id: modo
+      type: modo
+      label: Modo de Bob
+      sublabel: Especialidad elegida para el encargo
+      detail: ["grupos: read · edit · execute · mcp"]
+      group: bobshell_g
+      certainty: verified_code
+      source_refs: [medido]
+    - id: mcp_bob
+      type: conector
+      label: Servidores MCP de Bob
+      sublabel: Solo si el modo trae el grupo mcp
+      group: bobshell_g
+      certainty: verified_code
+      source_refs: [medido]
+    - id: gateway
+      type: externo
+      label: Servidor de Bob (IBM)
+      sublabel: Comprueba la API key y cobra el uso
+      detail: ["2 por millón de tokens"]
+      group: fuera
+      certainty: verified_code
+      source_refs: [medido]
+    - id: sistemas
+      type: externo
+      label: Sistemas reales
+      sublabel: FileNet, Jira, BBDD…
+      group: fuera
+      certainty: verified_code
+    - id: bob_ide
+      type: externo
+      label: Bob IDE
+      sublabel: "Premium Packages: pegas el texto que te da Claude"
+      group: fuera
+      certainty: verified_code
+      source_refs: [medido]
+
+  edges:
+    - { from: usuario, to: claude, kind: paso, order: 1, label: petición }
+    - { from: claude, to: decide, kind: paso, order: 2, label: "¿quién lo hace?" }
+    - { from: decide, to: bridge, kind: paso, order: 3, label: "encargo para Bob" }
+    - { from: llavero, to: bridge, kind: usa, label: "API key" }
+    - { from: bridge, to: bob_shell, kind: paso, order: 4, label: "lo lanza con topes" }
+    - { from: bob_shell, to: modo, kind: usa, label: trabaja con }
+    - { from: bob_shell, to: gateway, kind: usa, label: "usa la IA de Bob" }
+    - { from: modo, to: mcp_bob, kind: usa, label: "si trae mcp" }
+    - { from: mcp_bob, to: sistemas, kind: sinaprobar, label: "sin preguntar" }
+    - { from: mcp_claude, to: sistemas, kind: aprobado, label: "con tu sí" }
+    - { from: bridge, to: claude, kind: vuelta, order: 5, label: "patch y estado", feedback: true }
+
+presentation:
+  orientation: TB
+  show_certainty: false
+  spacing: { rank: 64, node: 40 }
