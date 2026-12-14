@@ -1,0 +1,28 @@
+{
+  "bob_binary": "bob",
+  "state_dir": "~/.local/state/claude-bob-bridge",
+  "allowed_repos": [
+    "*"
+  ],
+  "accept_license": false,
+  "limits": {
+    "max_turns": 30,
+    "max_cost": 2,
+    "timeout_seconds": 900,
+    "check_timeout_seconds": 120
+  },
+  "checks": {
+    "/ruta/absoluta/a/tu/repo": {
+      "unit": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests"
+      ]
+    }
+  },
+  "disable_mcp": false,
+  "disable_tool_groups": {}
+}

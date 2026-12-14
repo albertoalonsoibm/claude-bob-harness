@@ -1,0 +1,11 @@
+{
+  "repo": "/ruta/absoluta/a/un/repo/de/prueba",
+  "mode": "ask",
+  "objective": "Inventario de capacidades de esta sesion de Bob Shell. 1) Lista todos los modos que puedes resolver (slug, nombre y scope u origen). 2) Lista todas las skills que puedes invocar con use_skill (nombre y origen si lo sabes). 3) Lista todas las herramientas que tienes disponibles ahora mismo, incluidas las MCP, agrupadas por servidor. 4) Para cada IBM Bob Premium Package (Java Modernization, DevSecOps, Z, i) indica que modos, skills, workflows o herramientas de ese paquete tienes disponibles en esta sesion, o di explicitamente que no tienes ninguno. Comprueba en concreto si existen /start-java-mod, start_workflow, los modos Z Architect y Z Code, modos de IBM i, y las skills attack-surface-scan, file-sweep-scan y supply-chain-fix-vulnerabilities.",
+  "acceptance": "Un inventario basado solo en lo que la sesion tiene realmente disponible, sin suponer nada por la documentacion. Para cada paquete, una linea: disponible / no disponible, con la evidencia. No modifiques archivos ni ejecutes comandos.",
+  "context": "Encargo de verificacion para la auditoria del bridge Claude -> Bob. El usuario tiene los cuatro Premium Packages en su cuenta y quiere saber cuales llegan a Bob Shell cuando se delega una tarea.",
+  "max_turns": 15,
+  "max_cost": 1,
+  "timeout_seconds": 400,
+  "checks": []
+}

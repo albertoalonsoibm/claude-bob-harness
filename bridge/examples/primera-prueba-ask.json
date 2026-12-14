@@ -1,0 +1,11 @@
+{
+  "repo": "/ruta/absoluta/a/un/repo/de/prueba",
+  "mode": "ask",
+  "objective": "Resume en cinco lineas la estructura del repositorio y su proposito.",
+  "acceptance": "Un resumen basado en los archivos reales. No modifiques archivos.",
+  "context": "Prueba de instalacion del bridge Claude -> Bob.",
+  "max_turns": 15,
+  "max_cost": 1,
+  "timeout_seconds": 400,
+  "checks": []
+}

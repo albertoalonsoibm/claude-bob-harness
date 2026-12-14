@@ -1,0 +1,52 @@
+#!/bin/sh
+# Claude -> Bob delegation entry point.
+#
+# Loads BOB_API_KEY and runs the adapter. The key reaches Bob through the
+# environment only: it never appears in argv (so not in `ps`), never in a
+# command Claude composes, and never in Claude's context. Claude is denied Read
+# on .env precisely so the secret cannot be pulled into a transcript.
+#
+# Where the key comes from, first match wins (one source, deterministic):
+#   1. macOS Keychain: generic password, service "claude-bob-bridge"
+#      (override with BRIDGE_KEYCHAIN_SERVICE), account "BOB_API_KEY".
+#   2. .env next to this script (legacy, plain text).
+# A BOB_API_KEY or BOBSHELL_API_KEY inherited from the calling session is
+# discarded, so a stale export in a terminal or a Claude session cannot win
+# silently. BRIDGE_KEY_SOURCE tells the adapter (and `doctor`) which one won;
+# it names the source, never the value.
+#
+# Usage:  delegate run /path/to/task.json
+#         delegate status <job_id>
+#         delegate verify <job_id> [--keep-worktree]     (checks on an aborted job, Bob cost 0)
+#         delegate continue <job_id> [--max-cost N] [--max-turns N] [--force]  (spends)
+#         delegate modes [--repo PATH]
+#         delegate doctor
+set -e
+# Record where the delegation came from (audit). Callers may override.
+: "${BRIDGE_ORIGIN:=${CLAUDE_SESSION_ORIGIN:-claude-code}:$PWD}"
+export BRIDGE_ORIGIN
+cd "$(cd "$(dirname "$0")" && pwd -P)"
+if [ ! -f ./config.json ]; then
+  echo '{"status":"rejected","error":"Falta config.json: copia config.example.json"}'
+  exit 2
+fi
+unset BOB_API_KEY BOBSHELL_API_KEY
+BRIDGE_KEY_SOURCE=none
+service="${BRIDGE_KEYCHAIN_SERVICE:-claude-bob-bridge}"
+if command -v security >/dev/null 2>&1 \
+   && _k="$(security find-generic-password -s "$service" -a BOB_API_KEY -w 2>/dev/null)" \
+   && [ -n "$_k" ]; then
+  BOB_API_KEY="$_k"
+  export BOB_API_KEY
+  BRIDGE_KEY_SOURCE=keychain
+elif [ -f ./.env ]; then
+  set -a
+  . ./.env
+  set +a
+  [ -n "${BOB_API_KEY:-}" ] && BRIDGE_KEY_SOURCE=dotenv
+fi
+unset _k
+export BRIDGE_KEY_SOURCE
+# No key is not fatal here: the adapter records it as auth_failed (coste 0) and
+# `doctor` reports it, so the failure is visible and audited.
+exec python3 bridge.py --config config.json "$@"

@@ -1,0 +1,16 @@
+# Secretos y configuración local
+.env
+config.json
+# Datos locales
+tasks/
+audits/
+__pycache__/
+*.pyc
+# Copias de seguridad y versiones antiguas
+*.pre-*
+*.orig*
+*.v1
+*.v1.0.6-adaptation
+*.bak
+claude-global-CLAUDE.md*
+CLAUDE-INSTRUCTIONS.md

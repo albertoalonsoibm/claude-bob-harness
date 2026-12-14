@@ -1,0 +1,11 @@
+{
+  "repo": "/ruta/absoluta/a/un/repo/de/prueba",
+  "mode": "ask",
+  "objective": "Analiza la estructura del repositorio y propone una tarea pequeña que se pueda delegar a Bob.",
+  "acceptance": "Identifica archivos concretos, alcance y verificaciones. No modifiques archivos.",
+  "context": "Claude coordina e integra; Bob recibe tareas delimitadas.",
+  "max_turns": 25,
+  "max_cost": 2,
+  "timeout_seconds": 600,
+  "checks": []
+}
