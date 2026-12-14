@@ -73,7 +73,7 @@ Avisos: <solo si los hay>
   - **Si el usuario tiene el bridge** (según `mi-configuracion.md`): primero comprueba la carpeta como explica el **paso 4b**. Después enséñale el encargo y **pregúntale si lo lanzas**, porque gasta su presupuesto de Bob. Solo con su sí, lánzalo con el bridge. Al terminar, cuéntale el resultado: estado, coste, qué archivos cambió Bob y si las comprobaciones pasaron. Que Bob diga «success» no basta: revisa lo que entregó.
   - **Si no tiene el bridge:** dale el encargo en un bloque listo para copiar y pegar en Bob, y dile qué modo elegir allí.
   - **Si no tiene el bridge pero quiere que lances tú los encargos:** ofrécele instalarlo. Hazlo solo si te lo pide:
-    - Usa **siempre la versión `v0.2.2`** de https://github.com/albertoalonsoibm/claude-bob-harness, nunca la rama principal: `git clone --branch v0.2.2 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob`. El bridge queda en `~/claude-bob/bridge`.
+    - Usa **siempre la versión `v0.2.3`** de https://github.com/albertoalonsoibm/claude-bob-harness, nunca la rama principal: `git clone --branch v0.2.3 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob`. El bridge queda en `~/claude-bob/bridge`.
     - Sigue el README de `bridge/` paso a paso, contándole qué hace cada paso y **pidiendo permiso antes de cada uno**.
     - Comprueba antes que tiene Python 3.10 o superior, Git y Bob Shell. Si falta algo, díselo y para.
     - **La API key la guarda el usuario**, con el comando del README; tú no la tocas. Después compruébalo con `delegate doctor`.
