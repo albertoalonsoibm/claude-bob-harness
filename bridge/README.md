@@ -57,7 +57,7 @@ y 2.0.5. Detalle de evidencias y cifras en `VALIDATION.md`.
 1. Descarga **la versión etiquetada**, no la rama principal, en una carpeta estable:
 
    ```bash
-   git clone --branch v0.2.3 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob
+   git clone --branch v0.2.4 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob
    ```
 
    El bridge queda en `~/claude-bob/bridge`. Los comandos de este README (`./delegate`, `config.json`…) se ejecutan desde esa carpeta.
@@ -494,13 +494,20 @@ pon su gateway en `gateway_url` para que el trabajo vaya a esa región.
 
 1. No reintentes: con la misma clave fallarán todas las sesiones.
 2. `./delegate doctor` y mira `auth.reason`, `auth.detail`, `auth.key_shape` y `auth.warnings`.
-3. Si `key_shape` es mucho más corta que la referencia o marca espacios o comillas, la clave
+3. Si `key_shape.length` es **128** y `key_source` es `keychain`, la clave está cortada: se
+   guardó con el comando que daban estas instrucciones hasta v0.2.3. Guárdala otra vez con
+   `guardar-clave`; no hace falta crear otra si aún tienes la clave entera.
+4. Si `key_shape` es mucho más corta que la referencia o marca espacios o comillas, la clave
    se copió mal: es habitual copiar el nombre o el identificador de la clave en vez de la
    clave, que la web suele enseñar una sola vez al crearla.
-4. Si la forma es normal, crea una clave nueva en la instancia y el equipo con los que usas
+5. Si la forma es normal, crea una clave nueva en la instancia y el equipo con los que usas
    Bob, y guárdala como en «Renovar la API key».
-5. `key_source` dice de dónde la leyó el bridge: si es `dotenv`, el Llavero estaba vacío y
-   se usó el `.env`, que puede tener una clave antigua.
+6. `key_source` dice de dónde la leyó el bridge: si es `dotenv`, el Llavero estaba vacío y
+   se usó el `.env`, que puede tener una clave antigua. Al revés también: mientras haya una
+   entrada en el Llavero, gana al `.env` aunque esté cortada.
+
+Que Bob funcione en el IDE o en el terminal interactivo no demuestra que la clave valga: ahí
+puede usar el inicio de sesión SSO. `bob run` (headless) solo acepta `BOB_API_KEY`.
 
 ### Tipos de clave
 
@@ -518,18 +525,22 @@ La clave en uso desde el 11-dic es General con un solo equipo (no necesita `team
 1. Entra en Bob con tu cuenta (https://bob.ibm.com, o la web de tu región, como
    https://eu-de.bob.ibm.com), abre la gestión de API keys de tu
    instancia/equipo y crea una clave nueva. Revoca la anterior si sigue listada.
-2. Guárdala en el Llavero sin que pase por la pantalla ni por el historial
-   (`-w` sin valor la pide de forma interactiva):
+2. Guárdala en el Llavero con el script del bridge. La pide sin mostrarla, no deja rastro
+   en el historial y comprueba que lo guardado es idéntico a lo pegado:
 
    ```bash
-   security add-generic-password -U -s claude-bob-bridge -a BOB_API_KEY -w
+   ~/claude-bob/bridge/guardar-clave
    ```
+
+   **No uses `security add-generic-password … -w`** con la clave pedida por teclado: guarda
+   solo los primeros 128 caracteres, sin avisar, y las claves de Bob miden unos 150. Es lo
+   que indicaban estas instrucciones hasta v0.2.3.
 
 3. Comprueba: `./delegate doctor` debe dar `"status": "ok"` y `key_source: keychain`.
 4. Borra la copia en claro: `rm ~/claude-bob/bridge/.env` (doctor avisa si aún existe).
    Revisa también si `~/.bob/.env` contiene una clave antigua.
 
-Rotación: repite 1–4; `-U` sustituye la entrada existente. El gateway no expone la
+Rotación: repite 1–4; la clave nueva sustituye a la anterior. El gateway no expone la
 caducidad de la clave, solo la de la instancia (`expires_at`): el preflight avisa si faltan
 menos de 14 días y la auditoría semanal lo repite junto con el último estado de la clave.
 

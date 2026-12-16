@@ -73,14 +73,16 @@ Avisos: <solo si los hay>
   - **Si el usuario tiene el bridge** (según `mi-configuracion.md`): primero comprueba la carpeta como explica el **paso 4b**. Después enséñale el encargo y **pregúntale si lo lanzas**, porque gasta su presupuesto de Bob. Solo con su sí, lánzalo con el bridge. Al terminar, cuéntale el resultado: estado, coste, qué archivos cambió Bob y si las comprobaciones pasaron. Que Bob diga «success» no basta: revisa lo que entregó.
   - **Si no tiene el bridge:** dale el encargo en un bloque listo para copiar y pegar en Bob, y dile qué modo elegir allí.
   - **Si no tiene el bridge pero quiere que lances tú los encargos:** ofrécele instalarlo. Hazlo solo si te lo pide:
-    - Usa **siempre la versión `v0.2.3`** de https://github.com/albertoalonsoibm/claude-bob-harness, nunca la rama principal: `git clone --branch v0.2.3 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob`. El bridge queda en `~/claude-bob/bridge`.
+    - Usa **siempre la versión `v0.2.4`** de https://github.com/albertoalonsoibm/claude-bob-harness, nunca la rama principal: `git clone --branch v0.2.4 --depth 1 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob`. El bridge queda en `~/claude-bob/bridge`.
     - Sigue el README de `bridge/` paso a paso, contándole qué hace cada paso y **pidiendo permiso antes de cada uno**.
     - Comprueba antes que tiene Python 3.10 o superior, Git y Bob Shell. Si falta algo, díselo y para.
-    - **La API key la guarda el usuario**, con el comando del README; tú no la tocas. Después compruébalo con `delegate doctor`.
+    - **La API key la guarda el usuario**, ejecutando él mismo `~/claude-bob/bridge/guardar-clave` en la app Terminal; tú no la tocas ni ejecutas ese script. No le des nunca `security add-generic-password … -w`: corta la clave a 128 caracteres sin avisar. Después compruébalo con `delegate doctor`.
     - **Si `delegate doctor` da `auth_failed` (HTTP 401):** no reintentes ni preguntes primero por la región, que no suele ser la causa. Mira en su salida `auth.key_shape` y `auth.warnings`, que describen la clave sin mostrarla:
+      - si mide **justo 128** y `auth.key_source` es `keychain`, está cortada: se guardó con el comando que daban las versiones anteriores. Pídele que la guarde otra vez con `guardar-clave`. Si su bridge no trae ese script, es anterior a v0.2.4: ofrécele actualizarlo;
       - si mide mucho menos de unos 150 caracteres o tiene espacios o comillas, se pegó mal: pídele que cree una clave nueva, la copie **entera** (no el nombre ni el identificador) y la guarde otra vez;
       - si la forma es normal, está caducada, revocada o es de otra instancia: pídele que cree una nueva en la instancia y el equipo con los que usa Bob;
-      - si `auth.key_source` es `dotenv`, el Llavero está vacío y se está usando un `.env` que puede tener una clave antigua: díselo.
+      - si `auth.key_source` es `dotenv`, el Llavero está vacío y se está usando un `.env` que puede tener una clave antigua: díselo;
+      - que Bob le funcione en el IDE o en el terminal interactivo no demuestra que la clave valga: ahí usa su inicio de sesión. `bob run` solo acepta la API key.
     - **Si el usuario entra en Bob por la web de otra región** (por ejemplo `eu-de.bob.ibm.com` o `jp-tok.bob.ibm.com`), ofrécele poner `"gateway_url": "https://api.<región>.bob.ibm.com"` en el `config.json` del bridge, con su sí, y repite `delegate doctor`.
     - Al terminar, cambia en `mi-configuracion.md` «Tengo el bridge» a **sí** y la carpeta a `~/claude-bob/bridge`.
 

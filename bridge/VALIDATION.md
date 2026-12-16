@@ -1,3 +1,41 @@
+# Validación — 16 diciembre 2026: el Llavero cortaba la clave
+
+## Motivo
+
+Una compañera recibía 401 en headless con la clave en el Llavero, mientras el IDE y el modo
+interactivo funcionaban. Con la clave en un `.env` también funcionó.
+
+## Hechos medidos (valores ficticios, llavero temporal)
+
+| Escritos en `security add-generic-password … -w` | Guardados | Código de salida |
+|---|---|---|
+| 100 | 100 | 0 |
+| 127 | 127 | 0 |
+| 128 | 128 | 0 |
+| 129 | **128** | 0 |
+| 151 | **128** | 0 |
+
+El campo que pide la clave por teclado la recorta a 128 caracteres sin avisar. La clave
+General validada mide 151. La clave que dio 401 desde el Llavero el 11-dic encaja con este
+corte; no se puede confirmar, porque aquella entrada se borró.
+
+Bob Shell 2.1.0 (bundle): `bob run` exige `BOB_API_KEY` y no usa la sesión SSO; el modo
+interactivo sí puede usarla. Por eso uno funcionaba y el otro no.
+
+## Corrección
+
+- `guardar-clave`: pide la clave sin mostrarla, la pasa a `security -i` por la entrada
+  estándar y compara lo guardado con lo pegado.
+- `doctor` y el preflight avisan si la clave del Llavero mide justo 128 caracteres.
+- Corregidos los README, la guía y la skill, que daban el comando que corta.
+
+1 prueba nueva, 112 en total, PASS. `guardar-clave` se probó con claves ficticias de 100,
+129, 151 y 400 caracteres: idénticas al leerlas y sin aparecer en pantalla. Si lo pegado está
+vacío o tiene comillas o espacios, o se pulsa Ctrl-C, conserva la clave anterior.
+No probado con una clave real.
+
+---
+
 # Validación — 14 diciembre 2026 (tarde): gateway, región y claves rechazadas
 
 ## Motivo

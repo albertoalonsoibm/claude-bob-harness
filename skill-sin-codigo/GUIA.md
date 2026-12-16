@@ -178,17 +178,23 @@ Para lanzar encargos, Bob necesita una **API key**: una contraseña larga que le
 1. Abre la app **Terminal** (búscala con Cmd + Espacio).
 2. Copia y pega esta línea y pulsa **Intro**:
    ```
-   security add-generic-password -U -s claude-bob-bridge -a BOB_API_KEY -w
+   ~/claude-bob/bridge/guardar-clave
    ```
-3. Te pedirá la clave **dos veces**. Pégala con **Cmd + V** y pulsa **Intro** cada vez. **No verás nada mientras la pegas**: es normal, así no queda en pantalla.
+3. Te pedirá la clave. Pégala con **Cmd + V** y pulsa **Intro**. **No verás nada mientras la pegas**: es normal, así no queda en pantalla.
+4. Debe responder **«Guardada entera en el Llavero»** y cuántos caracteres tiene: unos 150.
+
+Si dice **«no such file or directory»**, tu bridge es anterior a la versión v0.2.4 o está en otra carpeta: pídele a Claude «actualiza el bridge de Bob a la v0.2.4».
 
 **Comprobar que funciona:** pídele a Claude «comprueba el bridge de Bob con delegate doctor». Si todo está bien, dirá **ok**. Claude comprueba la clave sin verla nunca.
 
 **Si Claude dice que Bob rechaza la clave (HTTP 401)**, no lo reintentes: fallará igual hasta que cambie la clave. Pídele a Claude «comprueba el bridge de Bob con delegate doctor». Te dirá cuánto mide la clave que guardaste y si tiene espacios o comillas, **sin enseñártela**:
 
+- **Si mide justo 128 caracteres**, está cortada. Las versiones anteriores de esta guía daban un comando del Llavero que cortaba la clave sin avisar. Guárdala otra vez con los pasos de arriba; si ya no tienes la clave entera, crea una nueva.
 - **Si mide mucho menos de 150 caracteres o tiene espacios o comillas**, se copió mal. Crea una clave nueva, cópiala entera y guárdala otra vez en el Llavero.
 - **Si la forma es normal**, la clave está caducada, revocada o es de otra instancia. Crea una nueva en la instancia y el equipo con los que usas Bob, y guárdala otra vez.
 - **Si entras en Bob por la web de otra región** (como eu-de.bob.ibm.com), díselo a Claude: el bridge tiene que usar el servidor de esa región. La región no suele ser la causa de un 401, pero conviene que coincida.
+
+**Que Bob te funcione en su aplicación no significa que la clave esté bien:** ahí Bob usa tu sesión de siempre. Los encargos del bridge solo usan la clave.
 
 **Cuando caduque o te la cambien**, repite estos mismos pasos con la clave nueva: sustituye a la anterior.
 

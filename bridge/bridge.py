@@ -310,17 +310,20 @@ EXPECTED_RUN_FLAGS = ("--workspace", "--format", "--mode", "--max-turns", "--max
                       "--disable-subagents", "--trust", "--accept-license", "--team-id",
                       "--disable-tool-groups", "--disable-mcp")
 EXPIRY_WARN_DAYS = 14
+# `security add-generic-password -w` silently keeps only this many characters of a
+# typed password. Bob keys are longer, so this exact length means a cut key.
+KEYCHAIN_PROMPT_LIMIT = 128
 AUTH_SNAPSHOT = "auth-status.json"
 # Statuses that need the user, not a retry. They exit 3 so a caller can stop.
 USER_ACTION = ("auth_failed", "license_required", "team_id_required")
 
 MSG_KEY_MISSING = (
     "No hay BOB_API_KEY. Guarda la clave en el Llavero de macOS (servicio "
-    "claude-bob-bridge, cuenta BOB_API_KEY) o en el .env del bridge y comprueba con "
-    "`delegate doctor`. Nada se ha ejecutado; coste 0.")
+    "claude-bob-bridge, cuenta BOB_API_KEY) con el script `guardar-clave` del bridge y "
+    "comprueba con `delegate doctor`. Nada se ha ejecutado; coste 0.")
 MSG_KEY_REJECTED = (
     "El gateway de Bob ha rechazado la API key (HTTP {code}): caducada, revocada, de "
-    "otra instancia o mal pegada (`delegate doctor` muestra su forma, nunca su valor). "
+    "otra instancia, cortada al guardarla o mal pegada (`delegate doctor` muestra su forma, nunca su valor). "
     "Nada se ha ejecutado; coste 0. No reintentes: todas las sesiones "
     "fallarán igual hasta que el usuario cree una clave nueva en Bob, la guarde (README, "
     "«Renovar la API key») y lo compruebe con `delegate doctor`.")
@@ -461,6 +464,11 @@ def check_auth(cfg, env, bob_home=None):
         info["warnings"].append(
             "La clave tiene espacios, saltos de línea, comillas o caracteres no ASCII: "
             "casi seguro que se pegó mal. Vuelve a guardarla copiándola de nuevo.")
+    if info["key_source"] == "keychain" and len(key) == KEYCHAIN_PROMPT_LIMIT:
+        info["warnings"].append(
+            f"La clave del Llavero mide justo {KEYCHAIN_PROMPT_LIMIT} caracteres: casi seguro que "
+            "está cortada, porque `security ... -w` recorta ahí lo que se pega. El usuario debe "
+            "guardarla otra vez con el script `guardar-clave` del bridge.")
     code, body = fetch_profile(info["gateway"] + PROFILE_PATH, key, cfg.get("team_id"))
     info["http_status"] = code
     if code in (401, 403):

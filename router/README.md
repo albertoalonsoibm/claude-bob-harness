@@ -28,13 +28,13 @@ decisión JSON {destino, modo, grupos, motivo, reglas_aplicadas, riesgo, senales
 **1. Instalar.**
 
 ```bash
-pipx install "git+https://github.com/albertoalonsoibm/claude-bob-harness.git@v0.2.3#subdirectory=router"
+pipx install "git+https://github.com/albertoalonsoibm/claude-bob-harness.git@v0.2.4#subdirectory=router"
 ```
 
 O en modo desarrollo:
 
 ```bash
-git clone --branch v0.2.3 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob && cd ~/claude-bob/router && pip install -e .
+git clone --branch v0.2.4 https://github.com/albertoalonsoibm/claude-bob-harness.git ~/claude-bob && cd ~/claude-bob/router && pip install -e .
 ```
 
 **2. Probar sin bridge**, desde la carpeta `router/` del repo clonado, con el catálogo de modos de ejemplo:
@@ -190,11 +190,13 @@ Ver [Configuración](#configuración): `bridge_dir`, `decisions_log` y las varia
 | **General** (recomendada, con un solo equipo) | Usuario e instancia | Lee tu perfil: no pide licencia si el perfil es interno y permite avisar de presupuesto y caducidad. Si ves más de un equipo, exige `team_id` |
 | **Inference** | Un equipo, solo inferencia | No lee el perfil: hay que aceptar la licencia en cada máquina y no hay avisos. *No probada con una clave real* |
 
-**Darla de alta.** En el bridge de referencia (macOS), la clave vive en el Llavero, con el servicio `claude-bob-bridge` y la cuenta `BOB_API_KEY`. Con `-w` sin valor, `security` pide la clave por teclado, así que no queda en pantalla ni en el historial:
+**Darla de alta.** En el bridge de referencia (macOS), la clave vive en el Llavero, con el servicio `claude-bob-bridge` y la cuenta `BOB_API_KEY`. El script `guardar-clave` del bridge la pide sin mostrarla, no deja rastro en el historial y comprueba que se ha guardado entera:
 
 ```bash
-security add-generic-password -U -s claude-bob-bridge -a BOB_API_KEY -w
+~/claude-bob/bridge/guardar-clave
 ```
+
+No uses `security add-generic-password … -w` para pegarla: guarda solo los primeros 128 caracteres, sin avisar, y las claves de Bob miden unos 150.
 
 Comprobarla, sin que la clave aparezca nunca:
 
@@ -202,7 +204,7 @@ Comprobarla, sin que la clave aparezca nunca:
 delegate doctor
 ```
 
-Debe devolver `"status": "ok"` con `key_source: keychain`. Rotarla es repetir los dos pasos: `-U` sustituye la entrada.
+Debe devolver `"status": "ok"` con `key_source: keychain`. Rotarla es repetir los dos pasos: la clave nueva sustituye a la anterior.
 
 **Reglas:**
 - no pegues la clave en el chat de Claude ni en un repositorio;

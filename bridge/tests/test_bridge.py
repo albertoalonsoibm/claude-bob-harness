@@ -678,6 +678,17 @@ class AuthTests(BridgeFixture):
         self.assertFalse(info["key_shape"]["suspicious"])
         self.assertEqual(info["warnings"], [])
 
+    def test_keychain_key_cut_at_128_is_flagged(self):
+        self.stub(401, self.REVOKED)
+        cut = "k" * 128
+        def warned(key, source):
+            info = bridge.check_auth(self.cfg, {"BOB_API_KEY": key, "BRIDGE_KEY_SOURCE": source})
+            self.assertNotIn(key, json.dumps(info))
+            return any("está cortada" in w for w in info["warnings"])
+        self.assertTrue(warned(cut, "keychain"))
+        self.assertFalse(warned(cut, "dotenv"))
+        self.assertFalse(warned("k" * 151, "keychain"))
+
     def test_bob_settings_gateway_reads_only_that_key(self):
         home = self.root / "bobhome"
         (home / "settings").mkdir(parents=True)
